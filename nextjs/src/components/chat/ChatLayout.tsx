@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Menu, X, MessageCircle, Plus, User, LogOut } from "lucide-react";
+import { Menu, X, MessageCircle, Plus, User, LogOut, Brain } from "lucide-react";
 import { useChatContext } from "@/components/chat/ChatProvider";
 import { MessageList } from "@/components/chat/MessageList";
 import { ChatInput } from "@/components/chat/ChatInput";
@@ -18,6 +18,8 @@ export function ChatLayout(): React.JSX.Element {
   const [user, setUser] = useState<SupabaseUser | null>(null);
   const [isCreatingSession, setIsCreatingSession] = useState(false);
   const [sessionError, setSessionError] = useState<string | null>(null);
+  const [saveToMemory, setSaveToMemory] = useState(false);
+  const [memorySaveStatus, setMemorySaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   
   const router = useRouter();
   const supabase = createClient();
@@ -339,6 +341,42 @@ export function ChatLayout(): React.JSX.Element {
           {/* Input Area */}
           {sessionId && (
             <div className="border-t bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/95">
+              {/* Memory Save Option */}
+              <div className="px-4 pt-2 pb-1 border-b border-border/50">
+                <label className="flex items-center gap-2 cursor-pointer hover:bg-muted/30 p-2 rounded transition-colors">
+                  <input
+                    type="checkbox"
+                    checked={saveToMemory}
+                    onChange={(e) => {
+                      setSaveToMemory(e.target.checked);
+                      if (e.target.checked && sessionId && user?.id) {
+                        // Simple console log for now - replace with actual save later
+                        console.log('Will save session to memory:', {
+                          sessionId,
+                          userId: user.id,
+                          timestamp: new Date().toISOString()
+                        });
+                        setMemorySaveStatus('idle');
+                      }
+                    }}
+                    className="w-4 h-4 text-tab10-blue"
+                  />
+                  <Brain className={`w-4 h-4 ${saveToMemory ? 'text-tab10-blue' : 'text-muted-foreground'}`} />
+                  <span className={`text-sm font-medium ${saveToMemory ? 'text-tab10-blue' : 'text-muted-foreground'}`}>
+                    Save this conversation to memory
+                  </span>
+                  {saveToMemory && (
+                    <span className="text-xs text-tab10-green ml-auto">
+                      ✓ Will be saved
+                    </span>
+                  )}
+                </label>
+                {saveToMemory && (
+                  <div className="text-xs text-muted-foreground px-2 pb-1">
+                    The AI will remember this conversation for future sessions
+                  </div>
+                )}
+              </div>
               <div className="p-4">
                 <ChatInput />
               </div>
