@@ -44,7 +44,7 @@ export function extractDataFromSSE(data: string): ParsedSSEData {
     const thoughtParts: string[] = [];
     
     // Helper function to extract parts from content (handles both string and object format)
-    const extractPartsFromContent = (content: any): any[] | null => {
+    const extractPartsFromContent = (content: unknown): unknown[] | null => {
       // Handle case where content is a JSON string (MATCH MESSAGE CONVERTER)
       if (typeof content === "string") {
         try {
