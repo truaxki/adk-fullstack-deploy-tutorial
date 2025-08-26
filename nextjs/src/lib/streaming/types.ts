@@ -31,6 +31,8 @@ export interface ParsedSSEData {
  */
 export interface RawSSEData {
   id?: string; // Message ID from backend
+  
+  // Legacy content.parts format (for backwards compatibility)
   content?: {
     parts?: Array<{
       text?: string;
@@ -47,7 +49,19 @@ export interface RawSSEData {
       };
     }>;
   };
+  
+  // New Agent Engine format (actions.state_delta)
+  actions?: {
+    state_delta?: {
+      research_plan?: string; // AI thoughts in Agent Engine format
+    };
+    artifact_delta?: Record<string, unknown>;
+    requested_auth_configs?: Record<string, unknown>;
+  };
+  
   author?: string;
+  invocation_id?: string;
+  usage_metadata?: Record<string, unknown>;
 }
 
 /**

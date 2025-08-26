@@ -40,7 +40,19 @@ export function extractDataFromSSE(data: string): ParsedSSEData {
     const messageId = parsed.id;
 
     // Extract text from content.parts (separate thoughts from regular text)
-    let thoughtParts: string[] = [];
+    const thoughtParts: string[] = [];
+    
+    // Handle Agent Engine format (actions.state_delta.research_plan)
+    if (parsed.actions && parsed.actions.state_delta && parsed.actions.state_delta.research_plan) {
+      console.log("🔍 [SSE PARSER] Found Agent Engine thoughts in state_delta:", {
+        hasResearchPlan: !!parsed.actions.state_delta.research_plan,
+        researchPlanPreview: parsed.actions.state_delta.research_plan.substring(0, 100) + "..."
+      });
+      
+      thoughtParts.push(parsed.actions.state_delta.research_plan);
+    }
+    
+    // Handle legacy content.parts format for backwards compatibility
     if (parsed.content && parsed.content.parts) {
       console.log("🔍 [SSE PARSER] Processing content.parts:", {
         partsCount: parsed.content.parts.length,
@@ -67,21 +79,16 @@ export function extractDataFromSSE(data: string): ParsedSSEData {
         .map((part: { text?: string }) => part.text!)
         .filter((text): text is string => text !== undefined);
 
-      // Extract thoughts separately for timeline activities (for both backends)
-      thoughtParts = parsed.content.parts
+      // Extract thoughts separately for timeline activities (legacy format)
+      const legacyThoughts = parsed.content.parts
         .filter(
           (part: { text?: string; thought?: boolean }) =>
             part.text && part.thought
         )
         .map((part: { text?: string }) => part.text!)
         .filter((text): text is string => text !== undefined);
-
-      console.log("🧠 [SSE PARSER] Thought extraction results:", {
-        thoughtPartsCount: thoughtParts.length,
-        textPartsCount: textParts.length,
-        thoughtPreviews: thoughtParts.map((t) => t.substring(0, 50) + "..."),
-        textPreviews: textParts.map((t) => t.substring(0, 50) + "..."),
-      });
+        
+      thoughtParts.push(...legacyThoughts);
 
       // Check for function calls
       const functionCallPart = parsed.content.parts.find(
@@ -107,6 +114,13 @@ export function extractDataFromSSE(data: string): ParsedSSEData {
         };
       }
     }
+
+    console.log("🧠 [SSE PARSER] Final thought extraction results:", {
+      thoughtPartsCount: thoughtParts.length,
+      textPartsCount: textParts.length,
+      thoughtPreviews: thoughtParts.map((t) => t.substring(0, 50) + "..."),
+      textPreviews: textParts.map((t) => t.substring(0, 50) + "..."),
+    });
 
     // Extract agent information
     if (parsed.author) {
