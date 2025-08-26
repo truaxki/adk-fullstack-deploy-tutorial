@@ -39,7 +39,7 @@ export function MessageItem({
   if (message.type === "human") {
     return (
       <div className="flex items-start justify-end gap-3 max-w-[85%] ml-auto">
-        <div className="bg-gradient-to-br from-blue-600 to-blue-700 text-white p-4 rounded-2xl rounded-tr-sm shadow-lg border border-blue-500/20">
+        <div className="bg-blue-600 text-white p-4 rounded-2xl rounded-tr-sm shadow-lg border border-blue-500/20">
           <ReactMarkdown
             components={{
               ...mdComponents,
@@ -95,7 +95,7 @@ export function MessageItem({
             {message.content}
           </ReactMarkdown>
         </div>
-        <div className="flex-shrink-0 w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center shadow-md border border-blue-500/30">
+        <div className="flex-shrink-0 w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center shadow-md">
           <User className="h-4 w-4 text-white" />
         </div>
       </div>
@@ -108,74 +108,62 @@ export function MessageItem({
     messageEvents.has(message.id) &&
     messageEvents.get(message.id)!.length > 0;
 
-  // AI message loading with timeline events - show thinking indicator
-  // Show this when loading AND we have timeline events (even if content started arriving)
-  if (isLoading && hasTimelineEvents) {
+  // Show AI message with timeline as soon as events exist - this is the key fix
+  if (hasTimelineEvents) {
     return (
       <div className="flex items-start gap-3 max-w-[90%]">
-        <div className="flex-shrink-0 w-8 h-8 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-full flex items-center justify-center shadow-md border border-emerald-400/30">
+        <div className="flex-shrink-0 w-8 h-8 bg-emerald-500 rounded-full flex items-center justify-center shadow-md">
           <Bot className="h-4 w-4 text-white" />
         </div>
 
-        <div className="flex-1 bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/50 rounded-2xl rounded-tl-sm p-4 shadow-lg">
-          {/* Activity Timeline during thinking */}
-          {hasTimelineEvents && (
-            <ActivityTimeline
-              processedEvents={messageEvents.get(message.id) || []}
-              isLoading={isLoading}
-            />
-          )}
+        <div className="flex-1 bg-slate-800 border border-slate-700/50 rounded-2xl rounded-tl-sm p-4 shadow-lg">
+          {/* Always show timeline when events exist */}
+          <ActivityTimeline
+            processedEvents={messageEvents.get(message.id) || []}
+            isLoading={isLoading}
+          />
 
-          {/* Show content if it exists while loading */}
+          {/* Show content if exists */}
           {message.content && (
-            <div className="prose prose-invert max-w-none mb-3">
+            <div className="prose prose-invert max-w-none mt-3">
               <MarkdownRenderer content={message.content} />
             </div>
           )}
 
-          {/* Loading indicator */}
-          <div className="flex items-center gap-2 bg-slate-800/50 border border-slate-700/50 rounded-lg px-3 py-2">
-            <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
-            <span className="text-sm text-slate-400">
-              {message.content
-                ? "🚀 Still processing..."
-                : "🤔 Thinking and planning..."}
-            </span>
-          </div>
+          {/* Show loading indicator if still processing and no content */}
+          {isLoading && !message.content && (
+            <div className="flex items-center gap-2 bg-slate-800/50 border border-slate-700/50 rounded-lg px-3 py-2 mt-2">
+              <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
+              <span className="text-sm text-slate-400">
+                🤔 Processing your request...
+              </span>
+            </div>
+          )}
         </div>
       </div>
     );
   }
 
-  // AI message with no content and not loading - show timeline if available
-  if (!message.content) {
-    // If we have timeline events, show them even without content
-    if (hasTimelineEvents) {
-      return (
-        <div className="flex items-start gap-3 max-w-[90%]">
-          <div className="flex-shrink-0 w-8 h-8 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-full flex items-center justify-center shadow-md border border-emerald-400/30">
-            <Bot className="h-4 w-4 text-white" />
-          </div>
-
-          <div className="flex-1 bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/50 rounded-2xl rounded-tl-sm p-4 shadow-lg">
-            <ActivityTimeline
-              processedEvents={messageEvents.get(message.id) || []}
-              isLoading={isLoading}
-            />
-
-            {/* Show thinking indicator */}
-            <div className="flex items-center gap-2 bg-slate-800/50 border border-slate-700/50 rounded-lg px-3 py-2 mt-2">
-              <span className="text-sm text-slate-400">🤔 Thinking...</span>
-            </div>
-          </div>
-        </div>
-      );
-    }
-
-    // Otherwise show no content indicator
+  // Loading state without timeline events
+  if (isLoading) {
     return (
       <div className="flex items-start gap-3 max-w-[90%]">
-        <div className="flex-shrink-0 w-8 h-8 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-full flex items-center justify-center shadow-md border border-emerald-400/30">
+        <div className="flex-shrink-0 w-8 h-8 bg-emerald-500 rounded-full flex items-center justify-center shadow-md">
+          <Bot className="h-4 w-4 text-white" />
+        </div>
+        <div className="flex items-center gap-2 bg-slate-800/50 border border-slate-700/50 rounded-lg px-3 py-2">
+          <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
+          <span className="text-sm text-slate-400">🤔 Thinking...</span>
+        </div>
+      </div>
+    );
+  }
+
+  // No content and not loading
+  if (!message.content) {
+    return (
+      <div className="flex items-start gap-3 max-w-[90%]">
+        <div className="flex-shrink-0 w-8 h-8 bg-emerald-500 rounded-full flex items-center justify-center shadow-md">
           <Bot className="h-4 w-4 text-white" />
         </div>
         <div className="flex items-center gap-2 bg-slate-800/50 border border-slate-700/50 rounded-lg px-3 py-2">
@@ -188,11 +176,11 @@ export function MessageItem({
   // Regular AI message display with content
   return (
     <div className="flex items-start gap-3 max-w-[90%]">
-      <div className="flex-shrink-0 w-8 h-8 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-full flex items-center justify-center shadow-md border border-emerald-400/30">
+      <div className="flex-shrink-0 w-8 h-8 bg-emerald-500 rounded-full flex items-center justify-center shadow-md">
         <Bot className="h-4 w-4 text-white" />
       </div>
 
-      <div className="flex-1 bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/50 rounded-2xl rounded-tl-sm p-4 shadow-lg relative group">
+      <div className="flex-1 bg-slate-800 border border-slate-700/50 rounded-2xl rounded-tl-sm p-4 shadow-lg relative group">
         {/* Activity Timeline */}
         {messageEvents && messageEvents.has(message.id) && (
           <ActivityTimeline

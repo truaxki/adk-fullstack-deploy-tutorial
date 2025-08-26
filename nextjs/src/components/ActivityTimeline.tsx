@@ -17,7 +17,7 @@ import {
   Code,
   FileText,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import ReactMarkdown from "react-markdown";
 
 export interface ProcessedEvent {
@@ -36,6 +36,13 @@ export function ActivityTimeline({
 }: ActivityTimelineProps): React.JSX.Element {
   const [isTimelineCollapsed, setIsTimelineCollapsed] =
     useState<boolean>(false);
+
+  // Auto-expand timeline when new events arrive or when loading
+  useEffect(() => {
+    if (processedEvents.length > 0 && isLoading) {
+      setIsTimelineCollapsed(false); // Auto-expand during loading
+    }
+  }, [processedEvents.length, isLoading]);
 
   const formatEventData = (data: unknown): string => {
     // Handle structured data types for single agent
@@ -230,7 +237,7 @@ export function ActivityTimeline({
                 )}
                 {processedEvents.length === 0 && !isLoading && (
                   <div className="text-center py-4 text-neutral-500 text-sm">
-                    Activity will appear here as the AI processes your request
+                    AI activity will appear here as your request is processed
                   </div>
                 )}
               </div>

@@ -3,7 +3,8 @@
     "allow": [
       "Bash(python:*)",
       "Bash(npx tsc:*)",
-      "WebSearch"
+      "WebSearch",
+      "Bash(npm run lint)"
     ],
     "deny": [],
     "ask": [],

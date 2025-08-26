@@ -235,23 +235,22 @@ function processThoughts(
     { thoughts: thoughtParts }
   );
 
-  // Create AI message to enable timeline display - but preserve any existing content
+  // CRITICAL: Create AI message immediately to enable timeline display
   if (onMessageUpdate) {
     createDebugLog(
       "THOUGHT DEBUG",
-      "🚀 Creating/updating AI message for thoughts",
+      "🚀 Creating AI message for thoughts (CRITICAL for timeline display)",
       {
         aiMessageId,
         hasCallback: !!onMessageUpdate,
       }
     );
 
-    // Create message for timeline attachment
-    // NOTE: This will be updated by text content processing if text arrives
+    // Force synchronous update to ensure message exists before timeline events
     flushSync(() => {
       onMessageUpdate({
         type: "ai",
-        content: "", // Empty initially - will be updated by text processing
+        content: "", // Start with empty content - will be updated by text processing
         id: aiMessageId,
         timestamp: new Date(),
       });
@@ -259,7 +258,7 @@ function processThoughts(
 
     createDebugLog(
       "THOUGHT DEBUG",
-      "✅ AI message created for timeline display"
+      "✅ AI message created synchronously for timeline attachment"
     );
   } else {
     createDebugLog("THOUGHT DEBUG", "❌ No onMessageUpdate callback available");
