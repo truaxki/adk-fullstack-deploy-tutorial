@@ -40,16 +40,55 @@ export function extractDataFromSSE(data: string): ParsedSSEData {
     const messageId = parsed.id;
 
     // Extract text from content.parts (separate thoughts from regular text)
-    const thoughtParts: string[] = [];
+    let thoughtParts: string[] = [];
     
     // Handle Agent Engine format (actions.state_delta.research_plan)
     if (parsed.actions && parsed.actions.state_delta && parsed.actions.state_delta.research_plan) {
+      const researchPlan = parsed.actions.state_delta.research_plan;
+      
       console.log("🔍 [SSE PARSER] Found Agent Engine thoughts in state_delta:", {
-        hasResearchPlan: !!parsed.actions.state_delta.research_plan,
-        researchPlanPreview: parsed.actions.state_delta.research_plan.substring(0, 100) + "..."
+        hasResearchPlan: !!researchPlan,
+        researchPlanPreview: researchPlan.substring(0, 100) + "..."
       });
       
-      thoughtParts.push(parsed.actions.state_delta.research_plan);
+      // Split the research_plan into thoughts (planning/analysis) and final response
+      // The final response typically comes after the detailed planning
+      const sections = researchPlan.split(/\n\n(?=[A-Z])/); // Split on double newline followed by capital letter (new section)
+      
+      // Look for the final response section (usually starts without markdown headers)
+      let finalResponse = "";
+      let thoughtContent = "";
+      
+      for (let i = sections.length - 1; i >= 0; i--) {
+        const section = sections[i].trim();
+        // If section doesn't start with ** (markdown header) and is substantial, it's likely the final response
+        if (!section.startsWith("**") && !section.startsWith("##") && !section.startsWith("###") && section.length > 50) {
+          finalResponse = section;
+          // Everything before this is thought content
+          thoughtContent = sections.slice(0, i).join("\n\n");
+          break;
+        }
+      }
+      
+      // If we couldn't separate cleanly, treat the whole thing as thoughts for now
+      if (!finalResponse) {
+        thoughtContent = researchPlan;
+      } else {
+        // Add the final response as text content
+        textParts.push(finalResponse);
+      }
+      
+      // Add the thought content to thoughts (if any)
+      if (thoughtContent.trim()) {
+        thoughtParts.push(thoughtContent);
+      }
+      
+      console.log("🔍 [SSE PARSER] Agent Engine content separation:", {
+        hasThoughts: !!thoughtContent,
+        hasFinalResponse: !!finalResponse,
+        thoughtPreview: thoughtContent ? thoughtContent.substring(0, 100) + "..." : "none",
+        responsePreview: finalResponse ? finalResponse.substring(0, 100) + "..." : "none"
+      });
     }
     
     // Handle legacy content.parts format for backwards compatibility
