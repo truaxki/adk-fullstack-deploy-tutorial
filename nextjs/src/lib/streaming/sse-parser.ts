@@ -48,7 +48,7 @@ export function extractDataFromSSE(data: string): ParsedSSEData {
       // Handle case where content is a JSON string (MATCH MESSAGE CONVERTER)
       if (typeof content === "string") {
         try {
-          const parsedContent = JSON.parse(content);
+          const parsedContent = JSON.parse(content) as { parts?: unknown[] };
           return parsedContent.parts && Array.isArray(parsedContent.parts) ? parsedContent.parts : null;
         } catch (error) {
           console.warn("⚠️ [SSE PARSER] Failed to parse JSON content string:", error);
@@ -57,8 +57,11 @@ export function extractDataFromSSE(data: string): ParsedSSEData {
       }
       
       // Handle case where content is already an object with parts
-      if (content && typeof content === "object" && content.parts && Array.isArray(content.parts)) {
-        return content.parts;
+      if (content && typeof content === "object" && "parts" in content) {
+        const contentWithParts = content as { parts?: unknown[] };
+        if (contentWithParts.parts && Array.isArray(contentWithParts.parts)) {
+          return contentWithParts.parts;
+        }
       }
       
       return null;
@@ -120,34 +123,43 @@ export function extractDataFromSSE(data: string): ParsedSSEData {
         partsCount: contentParts.length,
         contentType: typeof parsed.content,
         parts: contentParts.map(
-          (part: { text?: string; thought?: boolean }, index: number) => ({
-            index,
-            hasText: !!part.text,
-            hasThought: !!part.thought,
-            thoughtValue: part.thought,
-            textPreview: part.text
-              ? part.text.substring(0, 100) + "..."
-              : "no text",
-          })
+          (part: unknown, index: number) => {
+            const typedPart = part as { text?: string; thought?: boolean };
+            return {
+              index,
+              hasText: !!typedPart.text,
+              hasThought: !!typedPart.thought,
+              thoughtValue: typedPart.thought,
+              textPreview: typedPart.text
+                ? typedPart.text.substring(0, 100) + "..."
+                : "no text",
+            };
+          }
         ),
       });
 
       // MATCH MESSAGE CONVERTER: Extract NON-THOUGHT text for regular content
       textParts = contentParts
-        .filter(
-          (part: { text?: string; thought?: boolean }) =>
-            part.text && !part.thought  // Only non-thought parts
-        )
-        .map((part: { text?: string }) => part.text!)
+        .filter((part: unknown) => {
+          const typedPart = part as { text?: string; thought?: boolean };
+          return typedPart.text && !typedPart.thought;  // Only non-thought parts
+        })
+        .map((part: unknown) => {
+          const typedPart = part as { text?: string };
+          return typedPart.text!;
+        })
         .filter((text): text is string => text !== undefined && text.trim().length > 0);
 
       // MATCH MESSAGE CONVERTER: Extract THOUGHT text separately  
       const extractedThoughts = contentParts
-        .filter(
-          (part: { text?: string; thought?: boolean }) =>
-            part.text && part.thought === true  // Only thought parts with explicit true
-        )
-        .map((part: { text?: string }) => part.text!)
+        .filter((part: unknown) => {
+          const typedPart = part as { text?: string; thought?: boolean };
+          return typedPart.text && typedPart.thought === true;  // Only thought parts with explicit true
+        })
+        .map((part: unknown) => {
+          const typedPart = part as { text?: string };
+          return typedPart.text!;
+        })
         .filter((text): text is string => text !== undefined && text.trim().length > 0);
         
       // Add extracted thoughts to thoughtParts array
@@ -163,11 +175,13 @@ export function extractDataFromSSE(data: string): ParsedSSEData {
       });
 
       // Check for function calls
-      const functionCallPart = contentParts.find(
-        (part: { functionCall?: unknown }) => part.functionCall
-      );
+      const functionCallPart = contentParts.find((part: unknown) => {
+        const typedPart = part as { functionCall?: unknown };
+        return typedPart.functionCall;
+      });
       if (functionCallPart) {
-        functionCall = functionCallPart.functionCall as {
+        const typedPart = functionCallPart as { functionCall?: unknown };
+        functionCall = typedPart.functionCall as {
           name: string;
           args: Record<string, unknown>;
           id: string;
@@ -175,11 +189,13 @@ export function extractDataFromSSE(data: string): ParsedSSEData {
       }
 
       // Check for function responses
-      const functionResponsePart = contentParts.find(
-        (part: { functionResponse?: unknown }) => part.functionResponse
-      );
+      const functionResponsePart = contentParts.find((part: unknown) => {
+        const typedPart = part as { functionResponse?: unknown };
+        return typedPart.functionResponse;
+      });
       if (functionResponsePart) {
-        functionResponse = functionResponsePart.functionResponse as {
+        const typedPart = functionResponsePart as { functionResponse?: unknown };
+        functionResponse = typedPart.functionResponse as {
           name: string;
           response: Record<string, unknown>;
           id: string;
