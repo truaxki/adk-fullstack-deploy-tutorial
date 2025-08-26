@@ -24,7 +24,8 @@ export function extractDataFromSSE(data: string): ParsedSSEData {
 
     console.log("📄 [SSE PARSER] Raw parsed JSON:", {
       hasContent: !!parsed.content,
-      hasParts: !!(parsed.content && parsed.content.parts),
+      contentType: typeof parsed.content,
+      hasParts: !!(parsed.content && typeof parsed.content === 'object' && parsed.content.parts),
       partsLength: parsed.content?.parts?.length || 0,
       author: parsed.author,
       id: parsed.id,
@@ -39,8 +40,29 @@ export function extractDataFromSSE(data: string): ParsedSSEData {
     // Extract message ID from backend
     const messageId = parsed.id;
 
-    // Extract text from content.parts (separate thoughts from regular text)
+    // Extract text from content (separate thoughts from regular text)
     const thoughtParts: string[] = [];
+    
+    // Helper function to extract parts from content (handles both string and object format)
+    const extractPartsFromContent = (content: any): any[] | null => {
+      // Handle case where content is a JSON string (MATCH MESSAGE CONVERTER)
+      if (typeof content === "string") {
+        try {
+          const parsedContent = JSON.parse(content);
+          return parsedContent.parts && Array.isArray(parsedContent.parts) ? parsedContent.parts : null;
+        } catch (error) {
+          console.warn("⚠️ [SSE PARSER] Failed to parse JSON content string:", error);
+          return null;
+        }
+      }
+      
+      // Handle case where content is already an object with parts
+      if (content && typeof content === "object" && content.parts && Array.isArray(content.parts)) {
+        return content.parts;
+      }
+      
+      return null;
+    };
     
     // Handle Agent Engine format (actions.state_delta.research_plan)
     if (parsed.actions && parsed.actions.state_delta && parsed.actions.state_delta.research_plan) {
@@ -91,11 +113,13 @@ export function extractDataFromSSE(data: string): ParsedSSEData {
       });
     }
     
-    // Handle legacy content.parts format for backwards compatibility
-    if (parsed.content && parsed.content.parts) {
-      console.log("🔍 [SSE PARSER] Processing content.parts:", {
-        partsCount: parsed.content.parts.length,
-        parts: parsed.content.parts.map(
+    // Handle content.parts format using helper (MATCH MESSAGE CONVERTER LOGIC)
+    const contentParts = extractPartsFromContent(parsed.content);
+    if (contentParts && contentParts.length > 0) {
+      console.log("🔍 [SSE PARSER] Processing content parts:", {
+        partsCount: contentParts.length,
+        contentType: typeof parsed.content,
+        parts: contentParts.map(
           (part: { text?: string; thought?: boolean }, index: number) => ({
             index,
             hasText: !!part.text,
@@ -108,29 +132,38 @@ export function extractDataFromSSE(data: string): ParsedSSEData {
         ),
       });
 
-      // ALWAYS filter out thoughts from main text content (like working /web/ project)
-      // This ensures thoughts are processed separately as timeline activities
-      textParts = parsed.content.parts
+      // MATCH MESSAGE CONVERTER: Extract NON-THOUGHT text for regular content
+      textParts = contentParts
         .filter(
           (part: { text?: string; thought?: boolean }) =>
-            part.text && !part.thought
+            part.text && !part.thought  // Only non-thought parts
         )
         .map((part: { text?: string }) => part.text!)
-        .filter((text): text is string => text !== undefined);
+        .filter((text): text is string => text !== undefined && text.trim().length > 0);
 
-      // Extract thoughts separately for timeline activities (legacy format)
-      const legacyThoughts = parsed.content.parts
+      // MATCH MESSAGE CONVERTER: Extract THOUGHT text separately  
+      const extractedThoughts = contentParts
         .filter(
           (part: { text?: string; thought?: boolean }) =>
-            part.text && part.thought
+            part.text && part.thought === true  // Only thought parts with explicit true
         )
         .map((part: { text?: string }) => part.text!)
-        .filter((text): text is string => text !== undefined);
+        .filter((text): text is string => text !== undefined && text.trim().length > 0);
         
-      thoughtParts.push(...legacyThoughts);
+      // Add extracted thoughts to thoughtParts array
+      thoughtParts.push(...extractedThoughts);
+      
+      console.log("🧠 [SSE PARSER] Thought extraction from content parts:", {
+        contentType: typeof parsed.content,
+        totalParts: contentParts.length,
+        thoughtParts: extractedThoughts.length,
+        textParts: textParts.length,
+        extractedThoughts: extractedThoughts,
+        thoughtsPreview: extractedThoughts.map(t => t.substring(0, 100) + "...")
+      });
 
       // Check for function calls
-      const functionCallPart = parsed.content.parts.find(
+      const functionCallPart = contentParts.find(
         (part: { functionCall?: unknown }) => part.functionCall
       );
       if (functionCallPart) {
@@ -142,7 +175,7 @@ export function extractDataFromSSE(data: string): ParsedSSEData {
       }
 
       // Check for function responses
-      const functionResponsePart = parsed.content.parts.find(
+      const functionResponsePart = contentParts.find(
         (part: { functionResponse?: unknown }) => part.functionResponse
       );
       if (functionResponsePart) {
@@ -159,7 +192,18 @@ export function extractDataFromSSE(data: string): ParsedSSEData {
       textPartsCount: textParts.length,
       thoughtPreviews: thoughtParts.map((t) => t.substring(0, 50) + "..."),
       textPreviews: textParts.map((t) => t.substring(0, 50) + "..."),
+      fullThoughts: thoughtParts, // 🔍 FULL THOUGHTS DEBUG
     });
+    
+    // 🔍 EXPLICIT THOUGHT DEBUG
+    if (thoughtParts.length > 0) {
+      console.log("✅ [SSE PARSER] THOUGHTS FOUND! Count:", thoughtParts.length);
+      thoughtParts.forEach((thought, i) => {
+        console.log(`🧠 [SSE PARSER] Thought ${i+1}:`, thought);
+      });
+    } else {
+      console.log("❌ [SSE PARSER] NO THOUGHTS EXTRACTED");
+    }
 
     // Extract agent information
     if (parsed.author) {
