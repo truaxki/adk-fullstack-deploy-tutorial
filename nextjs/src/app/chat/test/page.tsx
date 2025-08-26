@@ -83,7 +83,7 @@ export default function ChatTestPage() {
                 <span className="text-emerald-400 font-mono">Test 1:</span> Simple greeting
               </div>
               <div className="text-slate-400 pl-4">
-                Try: "Hello" or "Hi there"
+                Try: &ldquo;Hello&rdquo; or &ldquo;Hi there&rdquo;
               </div>
               <div className="text-slate-400 pl-4">
                 Expected: Basic thinking process visible
@@ -95,7 +95,7 @@ export default function ChatTestPage() {
                 <span className="text-emerald-400 font-mono">Test 2:</span> Complex question
               </div>
               <div className="text-slate-400 pl-4">
-                Try: "Help me plan a project"
+                Try: &ldquo;Help me plan a project&rdquo;
               </div>
               <div className="text-slate-400 pl-4">
                 Expected: Multiple thought sections
@@ -110,7 +110,7 @@ export default function ChatTestPage() {
                 Watch for: Timeline appears before final response
               </div>
               <div className="text-slate-400 pl-4">
-                Expected: "🤔 AI Thinking" sections stream in real-time
+                Expected: &ldquo;🤔 AI Thinking&rdquo; sections stream in real-time
               </div>
             </div>
             
@@ -140,7 +140,7 @@ export default function ChatTestPage() {
             </li>
             <li className="flex items-start gap-2">
               <span className="text-emerald-400 mt-1">•</span>
-              <span>"🤔 AI Thinking" sections show AI reasoning in real-time</span>
+              <span>&ldquo;🤔 AI Thinking&rdquo; sections show AI reasoning in real-time</span>
             </li>
             <li className="flex items-start gap-2">
               <span className="text-emerald-400 mt-1">•</span>
@@ -148,7 +148,7 @@ export default function ChatTestPage() {
             </li>
             <li className="flex items-start gap-2">
               <span className="text-emerald-400 mt-1">•</span>
-              <span>Browser console shows "thoughtPartsCount: 1+" (not 0)</span>
+              <span>Browser console shows &ldquo;thoughtPartsCount: 1+&rdquo; (not 0)</span>
             </li>
             <li className="flex items-start gap-2">
               <span className="text-emerald-400 mt-1">•</span>
@@ -169,7 +169,7 @@ export default function ChatTestPage() {
             </li>
             <li className="flex items-start gap-2">
               <span className="text-yellow-400 mt-1">•</span>
-              <span>Look for "🧠 [SSE PARSER] Thought extraction" messages</span>
+              <span>Look for &ldquo;🧠 [SSE PARSER] Thought extraction&rdquo; messages</span>
             </li>
             <li className="flex items-start gap-2">
               <span className="text-yellow-400 mt-1">•</span>
