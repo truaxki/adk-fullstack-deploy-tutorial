@@ -209,6 +209,15 @@ export function extractDataFromSSE(data: string): ParsedSSEData {
       thoughtPreviews: thoughtParts.map((t) => t.substring(0, 50) + "..."),
       textPreviews: textParts.map((t) => t.substring(0, 50) + "..."),
       fullThoughts: thoughtParts, // 🔍 FULL THOUGHTS DEBUG
+      // 🚀 PRODUCTION DEBUGGING
+      environment: process.env.NODE_ENV || 'development',
+      timestamp: new Date().toISOString(),
+      messageId: messageId,
+      hasAgentEngine: !!(parsed.actions && parsed.actions.state_delta),
+      hasContentParts: !!(parsed.content && (
+        (typeof parsed.content === 'object' && parsed.content.parts) ||
+        (typeof parsed.content === 'string')
+      ))
     });
     
     // 🔍 EXPLICIT THOUGHT DEBUG
