@@ -40,7 +40,7 @@ export function extractDataFromSSE(data: string): ParsedSSEData {
     const messageId = parsed.id;
 
     // Extract text from content.parts (separate thoughts from regular text)
-    let thoughtParts: string[] = [];
+    const thoughtParts: string[] = [];
     
     // Handle Agent Engine format (actions.state_delta.research_plan)
     if (parsed.actions && parsed.actions.state_delta && parsed.actions.state_delta.research_plan) {
